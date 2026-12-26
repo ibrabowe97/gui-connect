@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title data-i18n-key="titleNotFound">GUI CONNECT | Page introuvable</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js" integrity="sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb" crossorigin="anonymous"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a href="/index.html" class="brand">GUI CONNECT</a>
+      <nav class="site-nav" id="primary-nav" aria-label="Navigation principale">
+        <a href="/index.html" id="nav-home" data-i18n-key="navHome">Accueil</a>
+        <a href="/services.html" id="nav-services" data-i18n-key="navServices">Services</a>
+        <a href="/resources.html" id="nav-resources" data-i18n-key="navResources">Ressources</a>
+        <a href="/projects.html" id="nav-projects" data-i18n-key="navProjects">Réalisations</a>
+        <a href="/about.html" id="nav-about" data-i18n-key="navAbout">À propos</a>
+      </nav>
+      <div class="header-controls">
+        <a href="/contact.html" class="header-cta" data-i18n-key="navContact">Contact</a>
+        <div class="lang-switch">
+          <button type="button" class="lang-btn active" data-lang="fr" aria-pressed="true">FR</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <button class="lang-toggle" type="button" aria-label="Changer de langue" title="Changer de langue">
+          <span class="control-icon lang-icon" aria-hidden="true"></span>
+          <span class="lang-toggle-label">FR</span>
+        </button>
+        <button class="theme-toggle" type="button" aria-label="Mode Clair">
+          <span class="control-icon theme-icon" aria-hidden="true"></span>
+          <span class="theme-toggle-label">Mode Clair</span>
+        </button>
+        <button class="nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" aria-label="Ouvrir le menu">
+          <span class="nav-toggle-bar" aria-hidden="true"></span>
+          <span class="nav-toggle-bar" aria-hidden="true"></span>
+          <span class="nav-toggle-bar" aria-hidden="true"></span>
+        </button>
+      </div>
+      <a href="/contact.html" class="mobile-menu-cta" data-i18n-key="navContact">Contact</a>
+    </header>
+
+    <main>
+      <section class="section page-hero">
+        <div class="section-header">
+          <span data-i18n-key="notFoundEyebrow">Erreur 404</span>
+          <h1 data-i18n-key="notFoundTitle">Cette page est introuvable.</h1>
+        </div>
+        <p class="page-lead" data-i18n-key="notFoundText">
+          Le lien que vous avez suivi n'existe plus ou a été déplacé. Revenez à
+          l'accueil ou contactez notre équipe.
+        </p>
+        <div class="hero-actions">
+          <a href="/index.html" class="btn btn-primary" data-i18n-key="notFoundHomeCta">Retour à l'accueil</a>
+          <a href="/contact.html" class="btn btn-secondary" data-i18n-key="notFoundContactCta">Nous contacter</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-tagline" data-i18n-key="footerTagline">
+          GUI CONNECT — informatique, web et mobile
+        </div>
+        <div class="footer-actions">
+          <a href="/index.html#partners" class="btn btn-secondary footer-btn" data-i18n-key="footerBtnPartners">Partenaires</a>
+          <a href="/contact.html" class="btn btn-primary footer-btn" data-i18n-key="footerBtnContact">Nous contacter</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="/script.js"></script>
+  </body>
+</html>

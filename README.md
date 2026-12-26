@@ -1,125 +1,88 @@
-# GUI CONNECT Website & API
+# GUI CONNECT Website & Cloudflare Pages Functions
 
-Professional showcase website for **GUI CONNECT**, an IT and digital services agency. The repository uses a hybrid architecture: a static multi-page frontend at the repo root and a secure Express API in `/api` for the contact form.
+Professional showcase website for **GUI CONNECT**, an IT and digital services agency. The repository runs completely on **Cloudflare Pages** (static frontend built into `dist/`) and **Cloudflare Pages Functions** (`/functions`) for the Brevo email bridge and webhooks.
 
 ## Current Features
 
-- **Static multi-page frontend**: Home, services, resources, projects, about, and contact.
+- **Static multi-page frontend**: Home, services, resources, projects, about, contact, and custom `404.html`.
 - **Claude-inspired editorial design**: Warm cream canvas, coral CTAs, serif display headings, compact sticky navigation, responsive mobile menu, and light/dark theme support.
 - **Project showcase**: `projects.html` presents selected work and technical delivery context.
-- **Secure contact form**: The frontend posts to the backend API, which proxies transactional email through Brevo without exposing API keys.
-- **Internationalization**: French and English copy live in `script.js` and are wired from HTML through `data-i18n-key` and `data-i18n-placeholder-key`.
-- **API documentation**: Swagger UI is served from `/docs` on the API and protected with basic auth.
-- **Hybrid hosting**: Deployed on a Hetzner VPS through Coolify.
+- **Secure contact form**: Posts same-origin to `/api/send-email` (Cloudflare Pages Function), which proxies transactional email through Brevo without exposing secrets.
+- **Brevo webhooks**: `POST /api/webhooks/brevo` receives authenticated transactional delivery/bounce events.
+- **SEO & Edge Headers**: Canonical URLs, Open Graph/Twitter meta tags, JSON-LD, `robots.txt`, `sitemap.xml`, `_headers`, and `_redirects`.
+- **Optional Cron Monitor**: Companion Worker in `workers/health-monitor/` runs every 15 minutes (`*/15 * * * *`) to verify `/api/health` and alert via Brevo on downtime.
 
 ## Project Structure
 
 ```text
 .
-├── api/
-│   ├── package.json        # Express API dependencies and start script
-│   └── server.js           # Brevo email bridge, health check, Swagger docs
-├── index.html              # Homepage and partner/provider section
-├── services.html           # Service offerings
-├── resources.html          # Guides and technical resources
-├── projects.html           # Selected project showcase
-├── about.html              # Company mission and experience
-├── contact.html            # Contact form
-├── DESIGN.md               # Current visual design reference
-├── style.css               # Shared responsive styles and design tokens
-├── script.js               # i18n, theme/language state, nav, contact form
-├── tests/verify-site.js    # Static site consistency checks
-├── AGENTS.md               # Agent instructions
-└── GEMINI.md               # Gemini-oriented project instructions
+├── functions/
+│   ├── _lib/               # Shared CORS, validation, rate-limit helpers
+│   ├── api/
+│   │   ├── _middleware.js  # API security headers, CORS, error guard
+│   │   ├── health.js       # GET /api/health
+│   │   ├── send-email.js   # POST /api/send-email
+│   │   └── webhooks/
+│   │       └── brevo.js    # POST /api/webhooks/brevo
+│   └── health.js           # GET /health (legacy compatibility)
+├── workers/
+│   └── health-monitor/     # Companion Cloudflare Worker cron health check
+├── scripts/
+│   └── build.js            # Copies only public static assets into dist/
+├── tests/
+│   ├── verify-site.js      # i18n, nav, responsive, CSP, build isolation checks
+│   ├── verify-functions.mjs # Pages Functions, webhook, cron unit/security checks
+│   └── verify-seo.mjs       # SEO, sitemap, robots, edge header checks
+├── _headers                # Cloudflare Pages static edge security & cache headers
+├── _redirects              # Canonical apex/www -> app.gui-connect.com redirects
+├── wrangler.toml           # Cloudflare Pages configuration (dist/ output)
+├── robots.txt              # Search crawler directives
+├── sitemap.xml             # Canonical clean-URL sitemap
+├── 404.html                # Styled bilingual 404 page (noindex)
+├── index.html, services.html, resources.html, projects.html, about.html, contact.html
+├── style.css, script.js, favicon.svg
+└── .dev.vars.example       # Local Cloudflare Pages secrets template
 ```
 
 ## Local Development
 
-### Frontend
-
-Serve the repository root with any static server:
+1. Install dev dependencies (Wrangler):
 
 ```bash
-python3 -m http.server 8000
-```
-
-Then open `http://localhost:8000`.
-
-### Backend API
-
-Run the Express API from `/api`:
-
-```bash
-cd api
 npm install
-BREVO_API_KEY=your_key npm start
 ```
 
-Useful local endpoints:
+2. Create `.dev.vars` from `.dev.vars.example` with local test values.
 
-- `GET /health` returns `OK`.
-- `POST /send-email` sends contact form submissions through Brevo.
-- `GET /docs` opens protected Swagger UI.
+3. Build `dist/` and start Cloudflare Pages local emulator (serves static files + Pages Functions):
 
-Backend environment variables:
+```bash
+npm run dev
+```
 
-- `PORT`: API port, default `3000`.
-- `BREVO_API_KEY`: required for sending email.
-- `BREVO_SENDER`: sender address, defaults to `ceo@gui-connect.com`.
-- `BREVO_RECIPIENT`: recipient address, defaults to `BREVO_SENDER`.
-- `DOCS_USER`: Swagger docs username. Required when `NODE_ENV=production`.
-- `DOCS_PASS`: Swagger docs password. Required when `NODE_ENV=production`.
-- `ALLOWED_ORIGINS`: comma-separated browser origins allowed by CORS. Defaults to `https://app.gui-connect.com` and `https://api.gui-connect.com` in production and includes local development origins outside production.
+Open `http://localhost:8788`.
 
 ## Verification
 
-Run the repository verification before committing or deploying:
+Run before committing or deploying:
 
 ```bash
-node tests/verify-site.js
+npm run build
+npm test
 git diff --check
 ```
 
-The verification script checks i18n coverage, navigation order, responsive menu requirements, theme tokens, footer light-mode rules, project links, and header behavior.
+## Deployment (Cloudflare Pages)
 
-## Deployment
-
-Production is hosted on **Hetzner** and managed with **Coolify**.
-
-- **Frontend**: [https://app.gui-connect.com](https://app.gui-connect.com)
-- **Backend API**: [https://api.gui-connect.com](https://api.gui-connect.com)
-
-Coolify uses two resources from this repository:
-
-1. **Static Site**
-   - Base directory: `/`
-   - Domain: `https://app.gui-connect.com`
-2. **Node.js API**
-   - Base directory: `/api`
-   - Start command: `npm start`
-   - Domain: `https://api.gui-connect.com`
-   - Required env: `NODE_ENV=production`, `BREVO_API_KEY`, `DOCS_USER`, `DOCS_PASS`
-   - Recommended env: `BREVO_SENDER`, `BREVO_RECIPIENT`, `ALLOWED_ORIGINS`
-
-DNS uses a wildcard record pointing to the Hetzner server. The reverse proxy must only route the intended hostnames (`app.gui-connect.com` and `api.gui-connect.com`) and should reject unknown `Host` headers.
-
-## Security Notes
-
-- `/send-email` is rate-limited in memory and validates field types, lengths, email format, and service values before sending to Brevo.
-- User-controlled contact fields are HTML-escaped before email rendering and a plain-text alternative is sent.
-- The API limits JSON bodies to `10kb`, restricts CORS, sets basic browser security headers, and times out outbound Brevo requests.
-- `/docs` has no production default password. Production startup fails unless `DOCS_USER` and `DOCS_PASS` are explicitly set.
-- Static pages define a baseline CSP/referrer policy and avoid inline event handlers.
-- Configure the frontend reverse proxy/static host to send `frame-ancestors 'none'` and HSTS headers; those cannot be enforced from HTML meta tags.
-- SweetAlert2 is pinned to an exact version with SHA-384 SRI on every HTML page.
-
-## Development Standards
-
-- Keep secrets server-side. Never place Brevo keys, SMTP credentials, or docs passwords in frontend files.
-- Use the i18n system for UI copy. Add every new text key to both `translations.fr` and `translations.en` in `script.js`.
-- Follow `DESIGN.md` and the CSS variables in `style.css`. The current visual language is warm editorial: cream surfaces, coral actions, compact cards, and readable light-mode contrast.
-- Keep the breakpoint at `960px` unless the responsive system is updated deliberately.
-- Preserve the primary nav order: Home, Services, Resources, Projects, About. Contact stays as a header/mobile CTA, not a primary nav item.
-- Do not add inline event handlers. Bind interactions from `script.js` so the page CSP can stay useful.
-- Use SweetAlert2 (`Swal.fire`) for contact form feedback and user-visible status messages. Keep its CDN URL exact and update the SRI hash whenever the version changes.
-- Run `node tests/verify-site.js` after changes to HTML, CSS, copy, navigation, i18n, or contact form behavior.
+- **Build command**: `npm run build`
+- **Build output directory**: `dist`
+- **Production URL**: `https://app.gui-connect.com`
+- **Required secrets** (`wrangler pages secret put <KEY> --project-name=gui-connect`):
+  - `BREVO_API_KEY`
+  - `BREVO_WEBHOOK_SECRET`
+- **Recommended Cloudflare Dashboard settings**:
+  - **DNS & Canonical Redirect**: Remove stale Hetzner/Coolify A/AAAA/wildcard records; bind `app.gui-connect.com` to the Pages project and add a Cloudflare Zone Redirect Rule (`gui-connect.com/*` and `www.gui-connect.com/*` -> `https://app.gui-connect.com/$1`, 301), because Cloudflare Pages `_redirects` only accepts relative source paths.
+  - **SSL/TLS**: Set encryption mode to **Full (strict)**, enable **Always Use HTTPS** and **Automatic HTTPS Rewrites**.
+  - **Speed / Optimization**: Keep **Rocket Loader OFF** so the strict `script-src` CSP is not broken.
+  - **Security / WAF**: Add a Cloudflare WAF Rate Limiting rule on `/api/send-email` (e.g., 5 requests per minute per IP) for global edge enforcement across isolates (and optionally bind `RATE_LIMIT_KV` in `wrangler.toml`).
+  - **Optional Cron Worker**: Deploy `workers/health-monitor/` separately (`cd workers/health-monitor && npx wrangler deploy`) and set `BREVO_API_KEY` secret on it.

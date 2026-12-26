@@ -1,0 +1,15 @@
+name = "gui-connect"
+compatibility_date = "2026-05-01"
+pages_build_output_dir = "dist"
+
+[vars]
+ENVIRONMENT = "production"
+ALLOWED_ORIGINS = "https://app.gui-connect.com,https://gui-connect.com,https://www.gui-connect.com"
+BREVO_SENDER = "ceo@gui-connect.com"
+BREVO_RECIPIENT = "ceo@gui-connect.com"
+
+# Optional KV namespace for distributed rate limiting across Cloudflare edge PoPs.
+# Create with: npx wrangler kv namespace create RATE_LIMIT_KV
+# [[kv_namespaces]]
+# binding = "RATE_LIMIT_KV"
+# id = "<kv-namespace-id>"

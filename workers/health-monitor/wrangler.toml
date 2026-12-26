@@ -1,0 +1,11 @@
+name = "gui-connect-health-monitor"
+main = "src/index.js"
+compatibility_date = "2026-05-01"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+TARGET_HEALTH_URL = "https://app.gui-connect.com/api/health"
+ALERT_SENDER = "ceo@gui-connect.com"
+ALERT_RECIPIENT = "ceo@gui-connect.com"

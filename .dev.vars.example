@@ -1,0 +1,6 @@
+ENVIRONMENT=development
+BREVO_API_KEY=replace-with-your-brevo-api-key
+BREVO_SENDER=ceo@gui-connect.com
+BREVO_RECIPIENT=ceo@gui-connect.com
+BREVO_WEBHOOK_SECRET=replace-with-random-webhook-secret
+ALLOWED_ORIGINS=http://localhost:8788,http://127.0.0.1:8788
