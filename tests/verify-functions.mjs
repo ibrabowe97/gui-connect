@@ -310,6 +310,34 @@ async function testBrevoWebhook() {
     brevoWebhookPost,
   );
   assert.equal(okWebhook.status, 200);
+
+  const okBasicToken = await runApiRoute(
+    new Request("https://app.gui-connect.com/api/webhooks/brevo", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Basic whsec-test-secret",
+      },
+      body: JSON.stringify({ event: "delivered", email: "user@example.com" }),
+    }),
+    env,
+    brevoWebhookPost,
+  );
+  assert.equal(okBasicToken.status, 200);
+
+  const okBasicEncoded = await runApiRoute(
+    new Request("https://app.gui-connect.com/api/webhooks/brevo", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Basic ${btoa("brevo:whsec-test-secret")}`,
+      },
+      body: JSON.stringify({ event: "delivered", email: "user@example.com" }),
+    }),
+    env,
+    brevoWebhookPost,
+  );
+  assert.equal(okBasicEncoded.status, 200);
 }
 
 async function testCronHealthMonitor() {

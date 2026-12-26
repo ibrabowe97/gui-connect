@@ -20,16 +20,41 @@ const KNOWN_BREVO_EVENTS = new Set([
   "click",
 ]);
 
-function extractWebhookSecret(request) {
+function extractWebhookCandidates(request) {
+  const candidates = [];
   const headerSecret = request.headers.get("X-Webhook-Secret");
-  if (headerSecret) {
-    return headerSecret.trim();
+  if (headerSecret && headerSecret.trim()) {
+    candidates.push(headerSecret.trim());
   }
-  const authHeader = request.headers.get("Authorization") || "";
-  if (authHeader.toLowerCase().startsWith("bearer ")) {
-    return authHeader.slice(7).trim();
+
+  const authHeader = (request.headers.get("Authorization") || "").trim();
+  const lowerAuth = authHeader.toLowerCase();
+  if (lowerAuth.startsWith("bearer ")) {
+    const token = authHeader.slice(7).trim();
+    if (token) candidates.push(token);
+  } else if (lowerAuth.startsWith("basic ")) {
+    const raw = authHeader.slice(6).trim();
+    if (raw) {
+      candidates.push(raw);
+      try {
+        const decoded = atob(raw);
+        if (decoded) {
+          candidates.push(decoded);
+          const sep = decoded.indexOf(":");
+          if (sep !== -1) {
+            const user = decoded.slice(0, sep);
+            const pass = decoded.slice(sep + 1);
+            if (pass) candidates.push(pass);
+            else if (user) candidates.push(user);
+          }
+        }
+      } catch {
+        // Not base64; raw token candidate still checked
+      }
+    }
   }
-  return "";
+
+  return candidates;
 }
 
 function maskEmailDomain(email) {
@@ -48,12 +73,17 @@ export async function onRequestPost(context) {
     return jsonResponse({ error: "Webhook not configured" }, 503, env);
   }
 
-  const providedSecret = extractWebhookSecret(request);
-  if (!providedSecret) {
+  const candidates = extractWebhookCandidates(request);
+  if (candidates.length === 0) {
     return jsonResponse({ error: "Unauthorized" }, 401, env);
   }
 
-  const isAuthorized = await timingSafeEqualStrings(providedSecret, expectedSecret);
+  let isAuthorized = false;
+  for (const candidate of candidates) {
+    if (await timingSafeEqualStrings(candidate, expectedSecret)) {
+      isAuthorized = true;
+    }
+  }
   if (!isAuthorized) {
     return jsonResponse({ error: "Unauthorized" }, 401, env);
   }
