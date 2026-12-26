@@ -1,8 +1,8 @@
-const fs = require("fs");
-const path = require("path");
-const vm = require("vm");
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
 
-const repoRoot = path.resolve(__dirname, "..");
+const repoRoot = path.resolve(import.meta.dirname, "..");
 const pages = [
   "index.html",
   "services.html",
@@ -217,65 +217,92 @@ function createScriptContext() {
 const scriptContext = createScriptContext();
 const translations = vm.runInContext("translations", scriptContext);
 const css = readFile("style.css");
-const server = readFile("api/server.js");
+const functionsSecurity = readFile("functions/_lib/security.js");
+const functionsSendEmail = readFile("functions/api/send-email.js");
 const clientScript = readFile("script.js");
 const contactHtml = readFile("contact.html");
+const distDir = path.join(repoRoot, "dist");
 
-const requiredServerSecurityRules = [
+const requiredFunctionsSecurityRules = [
   {
-    label: "limit JSON request bodies",
-    pattern: /express\.json\(\s*{\s*limit:\s*"10kb"\s*}\s*\)/,
+    label: "enforce 10kb JSON body size limit",
+    source: functionsSecurity,
+    pattern: /MAX_JSON_BODY_BYTES\s*=\s*10\s*\*\s*1024/,
   },
   {
-    label: "avoid globally open CORS middleware",
-    pattern: /corsOptions/,
-  },
-  {
-    label: "not use bare app.use(cors())",
-    pattern: /app\.use\(cors\(\s*corsOptions\s*\)\)/,
-  },
-  {
-    label: "require docs credentials in production",
-    pattern:
-      /NODE_ENV\s*===\s*"production"[\s\S]*DOCS_USER[\s\S]*DOCS_PASS[\s\S]*throw new Error/,
+    label: "restrict CORS origins explicitly",
+    source: functionsSecurity,
+    pattern: /function getCorsResult\(/,
   },
   {
     label: "rate limit contact submissions",
-    pattern: /app\.post\("\/send-email",\s*rateLimitContact,/,
+    source: functionsSendEmail,
+    pattern: /await checkRateLimit\(request,\s*env\)/,
   },
   {
     label: "validate contact payloads server-side",
+    source: functionsSecurity,
     pattern: /function validateContactPayload\(/,
   },
   {
     label: "HTML-escape submitted contact fields",
+    source: functionsSecurity,
     pattern: /function escapeHtml\(/,
   },
   {
     label: "send a plain-text email alternative",
+    source: functionsSendEmail,
     pattern: /textContent,/,
   },
   {
     label: "bound outbound Brevo requests with AbortController",
+    source: functionsSendEmail,
     pattern: /new AbortController\(/,
   },
   {
     label: "set API security headers",
+    source: functionsSecurity,
     pattern: /X-Content-Type-Options/,
   },
 ];
 
-if (/gui-connect-2026/.test(server)) {
-  fail("api/server.js must not contain source-visible docs credentials");
+if (/gui-connect-2026/.test(functionsSecurity)) {
+  fail("Functions must not contain source-visible credentials");
 }
 
-if (/app\.use\(cors\(\s*\)\)/.test(server)) {
-  fail("api/server.js must not allow every CORS origin");
+for (const removedFile of [
+  "functions/api/docs.js",
+  "functions/api/openapi.json.js",
+  "functions/_lib/docs-auth.js",
+]) {
+  if (fs.existsSync(path.join(repoRoot, removedFile))) {
+    fail(`Removed OpenAPI/docs file must not exist: ${removedFile}`);
+  }
 }
 
-for (const { label, pattern } of requiredServerSecurityRules) {
-  if (!pattern.test(server)) {
-    fail(`api/server.js must ${label}`);
+if (/Access-Control-Allow-Origin["']?\s*,\s*["']\*["']/.test(functionsSecurity)) {
+  fail("Functions must not allow every CORS origin with *");
+}
+
+for (const { label, source, pattern } of requiredFunctionsSecurityRules) {
+  if (!pattern.test(source)) {
+    fail(`Cloudflare Pages Functions must ${label}`);
+  }
+}
+
+if (!/^const API_URL = "\/api";/m.test(clientScript)) {
+  fail('script.js must target same-origin "/api" for Cloudflare Pages Functions');
+}
+
+if (fs.existsSync(path.join(repoRoot, "api"))) {
+  fail("Legacy Express /api directory must be removed after Cloudflare migration");
+}
+
+if (fs.existsSync(distDir)) {
+  for (const forbidden of ["api", "functions", "tests", "workers", "resume", "README.md", "AGENTS.md", "GEMINI.md", ".dev.vars"]) {
+    if (fs.existsSync(path.join(distDir, forbidden))) {
+      fail(`dist/ must not expose non-public asset: ${forbidden}`);
+    }
   }
 }
 
@@ -612,6 +639,15 @@ for (const page of pages) {
   if (page === "contact.html") {
     if (!/<textarea[\s\S]*name="message"[\s\S]*required/.test(html)) {
       fail("contact.html message textarea must be required");
+    }
+  }
+
+  for (const match of html.matchAll(/data-i18n(?:-placeholder)?-key="([^"]+)"/g)) {
+    const key = match[1];
+    for (const lang of ["fr", "en"]) {
+      if (!translations[lang][key]) {
+        fail(`${page} uses i18n key "${key}" missing from translations.${lang}`);
+      }
     }
   }
 

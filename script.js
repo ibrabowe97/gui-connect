@@ -1,4 +1,4 @@
-const API_URL = "https://api.gui-connect.com";
+const API_URL = "/api";
 const CONTACT_FIELD_LIMITS = Object.freeze({
   name: 120,
   email: 254,
@@ -14,6 +14,13 @@ const translations = {
     titleResources: "GUI CONNECT | Ressources",
     titleProjects: "GUI CONNECT | Réalisations",
     titleContact: "GUI CONNECT | Contact",
+    titleNotFound: "GUI CONNECT | Page introuvable",
+    notFoundEyebrow: "Erreur 404",
+    notFoundTitle: "Cette page est introuvable.",
+    notFoundText:
+      "Le lien que vous avez suivi n'existe plus ou a été déplacé. Revenez à l'accueil ou contactez notre équipe.",
+    notFoundHomeCta: "Retour à l'accueil",
+    notFoundContactCta: "Nous contacter",
     navHome: "Accueil",
     navServices: "Services",
     navAbout: "À propos",
@@ -205,6 +212,13 @@ const translations = {
     titleResources: "GUI CONNECT | Resources",
     titleProjects: "GUI CONNECT | Projects",
     titleContact: "GUI CONNECT | Contact",
+    titleNotFound: "GUI CONNECT | Page not found",
+    notFoundEyebrow: "404 Error",
+    notFoundTitle: "This page could not be found.",
+    notFoundText:
+      "The link you followed no longer exists or has moved. Return to the homepage or contact our team.",
+    notFoundHomeCta: "Back to home",
+    notFoundContactCta: "Contact us",
     navHome: "Home",
     navServices: "Services",
     navAbout: "About",

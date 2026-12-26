@@ -1,0 +1,16 @@
+{
+  "name": "gui-connect",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GUI CONNECT showcase website and Cloudflare Pages Functions backend",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "dev": "npm run build && wrangler pages dev dist",
+    "test": "node tests/verify-site.js && node tests/verify-functions.mjs && node tests/verify-seo.mjs",
+    "deploy": "npm run build && wrangler pages deploy dist"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

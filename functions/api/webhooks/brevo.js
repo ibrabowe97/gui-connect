@@ -1,0 +1,91 @@
+import {
+  jsonResponse,
+  readJsonWithLimit,
+  timingSafeEqualStrings,
+} from "../../_lib/security.js";
+
+const KNOWN_BREVO_EVENTS = new Set([
+  "request",
+  "delivered",
+  "soft_bounce",
+  "hard_bounce",
+  "blocked",
+  "spam",
+  "invalid_email",
+  "deferred",
+  "error",
+  "unsubscribed",
+  "opened",
+  "unique_opened",
+  "click",
+]);
+
+function extractWebhookSecret(request) {
+  const headerSecret = request.headers.get("X-Webhook-Secret");
+  if (headerSecret) {
+    return headerSecret.trim();
+  }
+  const authHeader = request.headers.get("Authorization") || "";
+  if (authHeader.toLowerCase().startsWith("bearer ")) {
+    return authHeader.slice(7).trim();
+  }
+  return "";
+}
+
+function maskEmailDomain(email) {
+  if (typeof email !== "string" || !email.includes("@")) {
+    return "unknown";
+  }
+  const parts = email.split("@");
+  return `***@${parts[1] || "unknown"}`;
+}
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  const expectedSecret = env?.BREVO_WEBHOOK_SECRET;
+
+  if (!expectedSecret) {
+    return jsonResponse({ error: "Webhook not configured" }, 503, env);
+  }
+
+  const providedSecret = extractWebhookSecret(request);
+  if (!providedSecret) {
+    return jsonResponse({ error: "Unauthorized" }, 401, env);
+  }
+
+  const isAuthorized = await timingSafeEqualStrings(providedSecret, expectedSecret);
+  if (!isAuthorized) {
+    return jsonResponse({ error: "Unauthorized" }, 401, env);
+  }
+
+  const parsed = await readJsonWithLimit(request);
+  if (parsed.error) {
+    return jsonResponse({ error: parsed.error }, parsed.status, env);
+  }
+
+  const payload = parsed.body;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return jsonResponse({ error: "Invalid webhook payload" }, 400, env);
+  }
+
+  const eventName = typeof payload.event === "string" ? payload.event.trim() : "";
+  if (!eventName || !KNOWN_BREVO_EVENTS.has(eventName)) {
+    return jsonResponse({ error: "Unsupported webhook event" }, 400, env);
+  }
+
+  const summary = {
+    event: eventName,
+    messageId: typeof payload["message-id"] === "string" ? payload["message-id"] : null,
+    tsEvent: typeof payload.ts_event === "number" ? payload.ts_event : null,
+    recipientDomain: maskEmailDomain(payload.email),
+    reason: typeof payload.reason === "string" ? payload.reason.slice(0, 200) : null,
+  };
+
+  if (["hard_bounce", "soft_bounce", "blocked", "spam", "invalid_email", "error"].includes(eventName)) {
+    console.warn("Brevo delivery alert:", JSON.stringify(summary));
+  } else {
+    console.log("Brevo webhook event:", JSON.stringify(summary));
+  }
+
+  return jsonResponse({ received: true, event: eventName }, 200, env);
+}
