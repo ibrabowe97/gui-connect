@@ -170,7 +170,8 @@ button {
 .lang-toggle:focus-visible,
 .theme-toggle:focus-visible,
 .nav-toggle:focus-visible,
-.btn:focus-visible {
+.btn:focus-visible,
+a.footer-project-name:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -715,6 +716,7 @@ body.light-mode-active .footer-project-card {
 }
 
 .footer-project-name {
+  justify-self: start;
   color: var(--heading);
   font-size: 1.05rem;
   font-weight: 800;
@@ -1307,6 +1309,8 @@ body.light-mode-active {
 }
 
 .site-header {
+  top: 0 !important;
+  margin-top: 0 !important;
   background: var(--canvas) !important;
   border: none !important;
   border-bottom: 1px solid var(--hairline) !important;
@@ -1726,4 +1730,23 @@ body.light-mode-active .footer-btn.btn-secondary {
 
 body.light-mode-active .footer-btn.btn-secondary:hover {
   background-color: var(--surface-card) !important;
+}
+
+/* --- PROJECT CARDS LIGHT MODE FIX --- */
+body.light-mode-active .footer-project-card {
+  background-color: var(--surface-card) !important;
+  border: 1px solid var(--hairline) !important;
+}
+
+body.light-mode-active .footer-project-name,
+body.light-mode-active .footer-project-card dt {
+  color: var(--ink) !important;
+}
+
+body.light-mode-active a.footer-project-name:hover {
+  color: var(--primary) !important;
+}
+
+body.light-mode-active .footer-project-card dd {
+  color: var(--muted) !important;
 }

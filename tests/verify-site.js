@@ -339,6 +339,39 @@ for (const { label, pattern } of footerLightModeRules) {
   }
 }
 
+const projectCardLightModeRules = [
+  {
+    label: "keep project cards on a light design surface with a hairline border in light mode",
+    pattern:
+      /body\.light-mode-active\s+\.footer-project-card\s*{[^}]*background-color:\s*var\(--surface-card\)[^}]*border:\s*1px solid var\(--hairline\)/,
+  },
+  {
+    label: "use the ink token for project card titles and labels in light mode",
+    pattern:
+      /body\.light-mode-active\s+\.footer-project-name,\s*body\.light-mode-active\s+\.footer-project-card\s+dt\s*{[^}]*color:\s*var\(--ink\)/,
+  },
+  {
+    label: "keep hovered project card links on the primary accent token in light mode",
+    pattern:
+      /body\.light-mode-active\s+a\.footer-project-name:hover\s*{[^}]*color:\s*var\(--primary\)/,
+  },
+  {
+    label: "use the muted token for project card descriptions in light mode",
+    pattern:
+      /body\.light-mode-active\s+\.footer-project-card\s+dd\s*{[^}]*color:\s*var\(--muted\)/,
+  },
+];
+
+for (const { label, pattern } of projectCardLightModeRules) {
+  if (!pattern.test(css)) {
+    fail(`style.css must ${label}`);
+  }
+}
+
+if (!/\.site-header\s*{[^}]*top:\s*0\s*!important;[^}]*margin-top:\s*0\s*!important;/.test(css)) {
+  fail("style.css must pin the full-width sticky header flush to the top of the viewport");
+}
+
 const responsiveRules = [
   {
     label: "prevent horizontal page overflow",
